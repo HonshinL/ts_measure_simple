@@ -11,14 +11,6 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend> 
 
-  <build_depend>OpenCV</build_depend>
-  <build_depend>CUDA</build_depend>
-  <build_depend>TensorRT</build_depend>
-
-  <exec_depend>OpenCV</exec_depend>
-  <exec_depend>CUDA</exec_depend>
-  <exec_depend>TensorRT</exec_depend>
-
   <test_depend>ament_lint_auto</test_depend> 
   <test_depend>ament_lint_common</test_depend> 
 

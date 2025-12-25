@@ -5,6 +5,11 @@ cmake_minimum_required (VERSION 3.8)
 
 project (1840_dac_driver LANGUAGES CXX CUDA)
 
+# 引入 ROS2 构建系统
+find_package(ament_cmake REQUIRED)
+# 引入 ROS2 C++ API
+find_package(rclcpp REQUIRED)
+
 # 设置全局 C++ 标准
 set(CMAKE_CXX_STANDARD 11)  # 使用 C++11
 set(CMAKE_CXX_STANDARD_REQUIRED ON)  # 强制使用 C++11
@@ -299,6 +304,9 @@ if(ENABLE_TS_MEASURE)
 
 endif()
 
+install(TARGETS ts_measure
+    DESTINATION lib/${PROJECT_NAME}) 
+ament_package()
 
 
 # #==============================run ts model==============================#

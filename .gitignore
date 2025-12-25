@@ -1,5 +1,7 @@
 build/
 ts_measure_simple/build/
+ts_measure_simple/install/
+ts_measure_simple/log/
 ts_measure_simple/.cursor/
 ts_measure_simple/.vscode/
 ts_measure_ws/build/
