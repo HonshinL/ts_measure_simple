@@ -3,7 +3,7 @@
 #
 cmake_minimum_required (VERSION 3.8)
 
-project (1840_dac_driver LANGUAGES CXX CUDA)
+project (pcie1840_driver LANGUAGES CXX CUDA)
 
 # 引入 ROS2 构建系统
 find_package(ament_cmake REQUIRED)
