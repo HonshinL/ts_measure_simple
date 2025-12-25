@@ -3,7 +3,7 @@
 #
 cmake_minimum_required (VERSION 3.8)
 
-project (Grab_Infer LANGUAGES CXX CUDA)
+project (1840_dac_driver LANGUAGES CXX CUDA)
 
 # 设置全局 C++ 标准
 set(CMAKE_CXX_STANDARD 11)  # 使用 C++11
