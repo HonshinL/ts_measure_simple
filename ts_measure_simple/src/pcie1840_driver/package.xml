@@ -4,7 +4,7 @@
   <name>pcie1840_driver</name> 
   <version>0.0.1</version> 
   <description>1840 DAC Driver with ROS2 Interface</description> 
-  <maintainer email="you@example.com">Your Name</maintainer> 
+  <maintainer email="lihongxin@cplaser.com.cn">HongxinL</maintainer> 
   <license>Apache License 2.0</license> 
 
   <depend>rclcpp</depend> 
