@@ -1,0 +1,60 @@
+flowchart TD
+    %% 样式定义
+    classDef structClass fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef arrayClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef pointerClass fill:#dfd,stroke:#333,stroke-width:2px;
+    classDef bufferClass fill:#eef,stroke:#333,stroke-width:2px;
+    classDef variableClass fill:#ffd,stroke:#333,stroke-width:2px;
+    
+    %% 数据结构节点
+    parted_data["parted_data_t结构体"]
+    channel_ptr_array["channel_data_ptr[2]数组"]
+    channel_ptr_0["channel_data_ptr[0]指针"]
+    channel_ptr_1["channel_data_ptr[1]指针"]
+    channel_data_0["channel_data_t结构体(通道0)"]
+    channel_data_1["channel_data_t结构体(通道1)"]
+    buffer_0["buffer_指针(通道0数据缓冲区)"]
+    buffer_1["buffer_指针(通道1数据缓冲区)"]
+    data_buffer_0["实际数据缓冲区(buffer_0指向的内存)"]
+    data_buffer_1["实际数据缓冲区(buffer_1指向的内存)"]
+    
+    %% 成员变量节点
+    length_0["length_变量(通道0数据长度)"]
+    length_1["length_变量(通道1数据长度)"]
+    num_channels_0["num_channels_变量(通道0通道数)"]
+    num_channels_1["num_channels_变量(通道1通道数)"]
+    channel_capacity_0["channel_capacity_变量(通道0容量)"]
+    channel_capacity_1["channel_capacity_变量(通道1容量)"]
+    
+    %% 内存布局说明
+    memory_note["内存布局说明：<br/>1. parted_data_t结构体包含channel_data_ptr[2]数组<br/>2. 数组中的每个元素是指向channel_data_t结构体的指针<br/>3. 每个channel_data_t结构体包含数据指针和元数据<br/>4. buffer_指针指向实际存储int16_t数据的内存区域<br/>5. length_变量记录当前缓冲区中有效数据的长度"]
+    
+    %% 关系连接
+    parted_data -- "包含" --> channel_ptr_array
+    channel_ptr_array -- "[0]" --> channel_ptr_0
+    channel_ptr_array -- "[1]" --> channel_ptr_1
+    channel_ptr_0 --> channel_data_0
+    channel_ptr_1 --> channel_data_1
+    
+    channel_data_0 -- "包含" --> buffer_0
+    channel_data_0 -- "包含" --> length_0
+    channel_data_0 -- "包含" --> num_channels_0
+    channel_data_0 -- "包含" --> channel_capacity_0
+    
+    channel_data_1 -- "包含" --> buffer_1
+    channel_data_1 -- "包含" --> length_1
+    channel_data_1 -- "包含" --> num_channels_1
+    channel_data_1 -- "包含" --> channel_capacity_1
+    
+    buffer_0 --> data_buffer_0
+    buffer_1 --> data_buffer_1
+    
+    %% 应用样式
+    class parted_data,channel_data_0,channel_data_1 structClass;
+    class channel_ptr_array arrayClass;
+    class channel_ptr_0,channel_ptr_1,buffer_0,buffer_1 pointerClass;
+    class data_buffer_0,data_buffer_1 bufferClass;
+    class length_0,length_1,num_channels_0,num_channels_1,channel_capacity_0,channel_capacity_1 variableClass;
+    
+    %% 设置连接线样式
+    linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12,13 stroke:#009933,stroke-width:2px;

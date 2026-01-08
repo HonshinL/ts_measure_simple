@@ -1,0 +1,66 @@
+flowchart TD
+    %% 定义节点样式
+    classDef systemClass fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef processClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef memoryClass fill:#bfb,stroke:#333,stroke-width:2px;
+    classDef fileSystemClass fill:#ffb,stroke:#333,stroke-width:2px;
+    
+    %% 系统级子图
+    subgraph sys["系统级"]
+        A["物理内存"]
+    %% end
+    
+    %% 进程级子图
+    subgraph proc["进程级"]
+        B["进程地址空间"]
+        
+        %% 内存缓冲区子图
+        subgraph buffer["内存缓冲区"]
+            C["channel_data_t 结构体"]
+            D["动态分配堆内存"]
+            E["直接指针访问"]
+        end
+        
+        %% 文件I/O接口子图
+        subgraph fileio["文件I/O接口"]
+            F["文件描述符"]
+            G["open/write/read/close"]
+        end
+    end
+    
+    %% 内存文件系统子图
+    subgraph memfs["内存文件系统"]
+        H["tmpfs/ramfs"]
+        I["内存目录结构"]
+        J["临时文件.bin"]
+    end
+    end
+    
+    %% 连接关系
+    A --> B
+    A --> H
+    
+    B --> buffer
+    B --> fileio
+    
+    C --> D
+    C --> E
+    
+    fileio --> F
+    F --> G
+    
+    G --> H
+    
+    H --> I
+    I --> J
+    
+    %% 应用样式
+    class sys systemClass;
+    class proc processClass;
+    class buffer,mem memoryClass;
+    class memfs fileSystemClass;
+    
+    %% 设置主要连接线样式
+    linkStyle 0,1,4,7 stroke:#009933,stroke-width:2px;
+    %% 设置次要连接线样式
+    linkStyle 2,3,5,6,8 stroke:#999999,stroke-width:1px;

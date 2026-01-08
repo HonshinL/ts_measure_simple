@@ -1,0 +1,41 @@
+classDiagram
+    class AudioWriter {
+        +AudioWriter()
+        +write(file0, file1, PartedData& data)
+        +write(file, SimpleData& data)
+        +write(file, DualData& data)
+        -bytes(length, num_channels) std::streamsize
+    }
+
+    class PartedData {
+        +vector<ChannelData*> channel_data_ptr
+        +clear()
+    }
+
+    class SimpleData {
+        +int16_t* buffer_
+        +size_t length_
+        +size_t num_channels_
+        +clear()
+    }
+
+    class DualData {
+        +int16_t* buffer_
+        +size_t length_
+        +size_t num_channels_
+        +clear()
+    }
+
+    class ChannelData {
+        +int16_t* buffer_
+        +size_t length_
+        +size_t num_channels_
+    }
+
+    %% 文件关系
+    AudioWriter <.. "声明在" AudioWriter.h
+    AudioWriter <.. "实现于" AudioWriter.cpp
+    PartedData <.. AudioWriter
+    SimpleData <.. AudioWriter
+    DualData <.. AudioWriter
+    ChannelData <.. PartedData

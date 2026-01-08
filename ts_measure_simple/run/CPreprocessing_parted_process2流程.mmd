@@ -1,0 +1,36 @@
+flowchart TD
+    subgraph 初始化与队列操作
+        A[开始] --> B{"获取队列头部<br/> g_parted_data_queue.getHead(head)"}
+        B -->|队列为空| C[返回0]
+        B -->|队列不为空| D["获取队列元素<br/> &parted_data = g_parted_data_queue.getElement(head)"]
+    end
+
+    subgraph 数据持久化
+        D --> E["检查持久化配置<br/> persistence_config.enabled"]
+        E -->|启用| F["写入通道0数据<br/> m_channelFile_0.write"]
+        F --> G["写入通道1数据<br/> m_channelFile_1.write"]
+        G --> H["清理数据<br/> parted_data.clear()"]
+        E -->|未启用| I[跳过持久化]
+    end
+
+    subgraph CUDA处理
+        H --> J["检查测量配置<br/> measurement_config.enabled"]
+        I --> J
+        J -->|启用| K["CUDA处理数据<br/> m_pCudaProcessor->process"]
+        K --> L["获取处理结果<br/> h_fft_magnitude = get_output_pointer"]
+        L --> M["更新队列头部<br/> g_parted_data_queue.updateHead"]
+        J -->|未启用| M
+    end
+
+    subgraph 结果返回
+        M --> N[返回1<br/>处理成功]
+        C --> O[结束]
+        N --> O
+    end
+
+    style A fill:#f9f,stroke:#333,stroke-width:2px
+    style O fill:#f9f,stroke:#333,stroke-width:2px
+    style B fill:#bbf,stroke:#333,stroke-width:2px
+    style E fill:#bbf,stroke:#333,stroke-width:2px
+    style J fill:#bbf,stroke:#333,stroke-width:2px
+    style K fill:#bfb,stroke:#333,stroke-width:2px

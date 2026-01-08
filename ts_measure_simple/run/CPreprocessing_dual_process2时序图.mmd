@@ -1,0 +1,62 @@
+sequenceDiagram
+    participant DualPP as CPreprocessing_dual
+    participant Queue as g_dual_data_queue
+    participant ChannelFile as m_channelFile
+    participant Config as CConfigManager
+    participant UDPClient as m_udp_client
+    
+    %% 开始执行process_2方法
+    DualPP->>DualPP: 调用downsample_and_send()
+    
+    %% 获取队列头部
+    DualPP->>Queue: getHead(head)
+    Queue-->>DualPP: 返回结果(成功/失败)
+    
+    alt 队列为空
+        DualPP-->>DualPP: 返回0
+    else 队列不为空
+        DualPP->>Queue: getElement(head)
+        Queue-->>DualPP: 返回dual_data元素
+        
+        %% 检查持久化配置
+        DualPP->>Config: getInstance().persistence_config.enabled
+        Config-->>DualPP: 返回配置值
+        
+        alt 启用持久化
+            DualPP->>ChannelFile: write(dual_data.buffer_)
+            ChannelFile-->>DualPP: 写入完成
+            DualPP->>dual_data: clear()
+        else 未启用持久化
+            %% 跳过持久化操作
+        end
+        
+        %% 二次下采样处理
+        DualPP->>Config: getInstance().preprocessing_dual_config.downsample_step
+        Config-->>DualPP: 返回下采样步长
+        
+        alt 步长=1
+            DualPP->>DualPP: 直接拷贝数据到m_Buffer
+            DualPP->>DualPP: 更新m_Buffer_offset
+        else 步长>1
+            DualPP->>DualPP: 循环下采样处理
+            DualPP->>DualPP: 更新m_Buffer_offset和m_report_downsample_offset
+        end
+        
+        %% 更新队列头部
+        DualPP->>Queue: updateHead()
+        
+        %% 检查数据大小并发送UDP
+        DualPP->>DualPP: 检查m_Buffer_offset * num_channels > 4096?
+        
+        alt 数据大小足够
+            DualPP->>DualPP: 创建byteArray数据包
+            DualPP->>DualPP: 打包数据do_packet()
+            DualPP->>UDPClient: send(byteArray)
+            UDPClient-->>DualPP: 发送结果
+            DualPP->>DualPP: 更新m_packet_id和m_Buffer_offset
+        else 数据大小不足
+            %% 跳过UDP发送
+        end
+        
+        DualPP-->>DualPP: 返回1
+    end

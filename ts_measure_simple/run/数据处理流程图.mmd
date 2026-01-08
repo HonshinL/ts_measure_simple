@@ -1,0 +1,99 @@
+flowchart TD
+    %% 定义节点样式
+    classDef controlClass fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef processClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef conditionClass fill:#bfb,stroke:#333,stroke-width:2px;
+    classDef actionClass fill:#ffb,stroke:#333,stroke-width:2px;
+    
+    %% 主流程
+    start[开始] --> restart["restart:"]
+    
+    %% 初始化与重置子图
+    subgraph init["初始化与重置"]
+        resetAI["ai.reset()"] --> checkResetAI{重置成功?}
+        checkResetAI -->|失败| exitError1["返回错误码3"]
+        checkResetAI -->|成功| resetPre["pPreprocessing->reset()"]
+        resetPre --> setAcquiring["ai.m_Acquiring = true"]
+        setAcquiring --> setState["g_state = enRunning"]
+        setState --> startAI["ai.start()"]
+        startAI --> checkStartAI{启动成功?}
+        checkStartAI -->|失败| exitError2["返回错误码3"]
+        checkStartAI -->|成功| initOk[初始化完成]
+    end
+    
+    %% 数据采集子图
+    subgraph acquire["数据采集"]
+        checkTrigger{启用触发?}
+        checkTrigger -->|是| waitTrigger["等待触发信号"]
+        checkTrigger -->|否| skipWait["跳过等待"]
+        waitTrigger --> initFrame["frameID = 0"]
+        skipWait --> initFrame
+    end
+    
+    %% 主循环子图
+    subgraph mainLoop["主循环处理"]
+        loopStart[进入do循环] --> sleep["usleep(100)"]
+        sleep --> checkExit1{是否enExitStep_1?}
+        checkExit1 -->|是| stopAI["ai.stop()"]
+        stopAI --> setExit2["g_state = enExitStep_2"]
+        checkExit1 -->|否| skipStop["跳过停止"]
+        setExit2 --> checkComplete{采集完成?}
+        skipStop --> checkComplete
+        checkComplete -->|是| callComplete[处理完成]
+        checkComplete -->|否| callProcess[处理数据]
+    end
+    
+    %% 采集完成处理子图
+    subgraph complete["采集完成处理"]
+        closeFile["pPreprocessing->closeFile()"] --> sleep1["sleep(1)"]
+        sleep1 --> checkState{当前状态?}
+        checkState -->|enRunning| checkTimes{还有采集次数?}
+        checkTimes -->|是| decTimes["acquire_times--"]
+        decTimes --> checkRemain{剩余次数>0?}
+        checkRemain -->|是| setWaiting1["g_state = enWaiting"]
+        checkRemain -->|否| setExit["g_state = enExit"]
+        setExit --> breakLoop["break循环"]
+        checkTimes -->|否| setWaiting2["g_state = enWaiting"]
+        setWaiting1 --> gotoRestart["goto restart"]
+        setWaiting2 --> gotoRestart
+        checkState -->|enExitStep_2| setExit3["g_state = enExit"]
+        setExit3 --> breakLoop
+    end
+    
+    %% 数据处理子图
+    subgraph dataProcess["数据处理"]
+        processData["pPreprocessing->process_2()"] --> checkRet{处理结果>0?}
+        checkRet -->|是| updateFrame["frameID += ret"]
+        updateFrame --> showStatus["显示处理状态"]
+        checkRet -->|否| skipUpdate["跳过更新"]
+        showStatus --> continueLoop[继续循环]
+        skipUpdate --> continueLoop
+    end
+    
+    %% 退出流程子图
+    subgraph exit["退出流程"]
+        loopEnd[退出do循环] --> releaseAI["ai.release()"]
+        releaseAI --> endNode[结束]
+    end
+    
+    %% 连接各子图
+    restart --> init
+    initOk --> acquire
+    acquire --> loopStart
+    callComplete --> complete
+    closeFile --> breakLoop
+    gotoRestart --> restart
+    callProcess --> dataProcess
+    continueLoop --> loopStart
+    breakLoop --> loopEnd
+    loopEnd --> exit
+    
+    %% 应用样式
+    class init,acquire,mainLoop,complete,dataProcess,exit processClass;
+    class checkResetAI,checkStartAI,checkTrigger,checkExit1,checkComplete,checkState,checkTimes,checkRemain,checkRet conditionClass;
+    class resetAI,resetPre,setAcquiring,setState,startAI,waitTrigger,initFrame,sleep,stopAI,setExit2,closeFile,sleep1,decTimes,setWaiting1,setExit,setWaiting2,gotoRestart,setExit3,processData,updateFrame,showStatus,releaseAI actionClass;
+    
+    %% 设置连接线样式
+    linkStyle default stroke:#999999,stroke-width:1px;
+    linkStyle 0,1,12,17 stroke:#009933,stroke-width:2px;
+    linkStyle 4,10 stroke:#ff0000,stroke-width:2px;

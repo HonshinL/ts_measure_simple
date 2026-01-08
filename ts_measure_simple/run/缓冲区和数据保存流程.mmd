@@ -1,0 +1,66 @@
+flowchart TD
+    %% 定义节点样式
+    classDef controlClass fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef processClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef conditionClass fill:#bfb,stroke:#333,stroke-width:2px;
+    classDef actionClass fill:#ffb,stroke:#333,stroke-width:2px;
+    
+    %% 数据采集与缓冲区管理
+    subgraph buffer["缓冲区管理"]
+        collect["数据采集 (ts_grab.cpp)"] --> ringBuffer["RingBuffers\n内存循环缓冲区"]
+        ringBuffer --> preprocess["预处理\n(CPreprocessing子类)"]
+        preprocess --> lockQueue["LockFreeQueue\n线程安全队列"]
+        lockQueue --> process["数据处理\n(process_2方法)"]
+    end
+    
+    %% 文件保存流程
+    subgraph fileSave["数据保存流程"]
+        process --> checkEnabled{"启用持久化?"}
+        checkEnabled -->|是| checkCache{"使用缓存目录?"}
+        checkEnabled -->|否| skipSave["跳过保存"]
+        checkCache -->|是| saveCache["保存到内存缓存目录\n(/dev/shm/ts_grab/)"]
+        checkCache -->|否| saveDisk["直接保存到硬盘目录\n(/mnt/data/ts_grab/)"]
+        saveCache --> closeCache["closeFile()"]
+        saveDisk --> closeDisk["closeFile()"]
+        closeCache --> copyToDisk["复制到硬盘目录"]
+        closeDisk --> skipCopy["跳过复制"]
+    end
+    
+    %% 缓冲区结构
+    subgraph bufferStruct["缓冲区结构"]
+        ringBuffers["RingBuffers结构体"]
+        headPtr["head指针\n(当前写入位置)"]
+        tailPtr["tail指针\n(当前读取位置)"]
+        bufferArray["buffers数组\n(int16_t*)"]
+        ringBuffers --> headPtr
+        ringBuffers --> tailPtr
+        ringBuffers --> bufferArray
+    end
+    
+    %% 文件管理
+    subgraph fileStruct["文件管理"]
+        channelFile["CChannelFile类"]
+        maxSize["文件大小限制\n(channel_file_max_size)"]
+        currentFile["current.bin文件"]
+        channelFile --> maxSize
+        channelFile --> currentFile
+    end
+    
+    %% 主流程连接
+    collect --> bufferStruct
+    preprocess --> fileStruct
+    copyToDisk --> endSave["保存完成"]
+    skipCopy --> endSave
+    skipSave --> endSave
+    
+    %% 应用样式
+    class buffer,bufferStruct processClass;
+    class fileSave,fileStruct processClass;
+    class checkEnabled,checkCache conditionClass;
+    class collect,ringBuffer,preprocess,lockQueue,process,saveCache,saveDisk,closeCache,closeDisk,copyToDisk,skipCopy,skipSave,endSave actionClass;
+    class ringBuffers,headPtr,tailPtr,bufferArray,channelFile,maxSize,currentFile actionClass;
+    
+    %% 设置连接线样式
+    linkStyle default stroke:#999999,stroke-width:1px;
+    linkStyle 0,1,2,3 stroke:#009933,stroke-width:2px;
+    linkStyle 4,5,6 stroke:#ff9900,stroke-width:2px;

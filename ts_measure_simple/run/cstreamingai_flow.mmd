@@ -1,0 +1,71 @@
+flowchart TD
+    %% 定义样式
+    classDef mainStep fill:#e6f3ff,stroke:#0066cc,stroke-width:2px;
+    classDef actionStep fill:#f9f9f9,stroke:#666666,stroke-width:1px;
+    classDef conditionStep fill:#fff2cc,stroke:#ffcc00,stroke-width:1px;
+    classDef eventStep fill:#e6ffe6,stroke:#009933,stroke-width:1px;
+
+    %% 初始化阶段
+    subgraph "初始化阶段" subInit
+        A["创建CStreamingAI实例"] --> B["调用ai.initialize(pPreprocessing)"]
+        B --> C{"初始化成功?"}
+        C -->|"是"| D["调用ai.reset()"]
+        C -->|"否"| E["返回错误码1"]
+        D --> F["设置ai.m_Acquiring = true"]
+        F --> G["设置g_state = enRunning"]
+    end
+
+    %% 运行阶段
+    subgraph "运行阶段" subRun
+        G --> H["调用ai.start()"]
+        H --> I{"启动成功?"}
+        I -->|"是"| J["进入主循环"]
+        I -->|"否"| K["返回错误码3"]
+        J --> L{"g_state == enExitStep_1?"}
+        L -->|"是"| M["调用ai.stop()"]
+        M --> N["设置g_state = enExitStep_2"]
+        L -->|"否"| O{"ai.m_Acquiring == false && 队列空?"}
+        O -->|"是"| P["处理结束逻辑"]
+        O -->|"否"| Q["调用pPreprocessing->process_2()"]
+        Q --> R["更新frameID"]
+        R --> J
+    end
+
+    %% 回调事件
+    subgraph "回调事件" subEvents
+        S["OnDataReadyEvent"] --> T["数据就绪处理"]
+        U["OnOverRunEvent"] --> V["数据溢出处理"]
+        W["OnCacheOverflowEvent"] --> X["缓存溢出处理"]
+        Y["OnStoppedEvent"] --> Z["采集停止处理"]
+    end
+
+    %% 结束阶段
+    subgraph "结束阶段" subEnd
+        P --> AA{"g_state == enRunning?"}
+        AA -->|"是"| AB{"采集次数 > 0?"}
+        AB -->|"是"| AC{"剩余次数 > 0?"}
+        AC -->|"是"| AD["设置g_state = enWaiting"]
+        AC -->|"否"| AE["设置g_state = enExit"]
+        AB -->|"否"| AD
+        AD --> AF["跳转到restart标签"]
+        AA -->|"否"| AG{"g_state == enExitStep_2?"}
+        AG -->|"是"| AE
+        AE --> AH["退出主循环"]
+        AH --> AI["调用ai.release()"]
+        AI --> AJ["返回0"]
+    end
+
+    %% 连接回调事件到运行阶段
+    J --> S
+    J --> U
+    J --> W
+    J --> Y
+
+    %% 应用样式
+    class A,B,D,F,G,H,J,Q,P,AI mainStep;
+    class C,I,L,O,AA,AB,AC,AG conditionStep;
+    class S,U,W,Y eventStep;
+
+    %% 设置连接线样式
+    linkStyle 0,1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 stroke:#0066cc,stroke-width:2px;
+    linkStyle 2,3,14,15,16,17 stroke:#666666,stroke-width:1px;

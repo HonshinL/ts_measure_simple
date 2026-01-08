@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant SimplePP as CPreprocessing_simple
+    participant Queue as g_simple_data_queue
+    participant ChannelFile as m_channelFile
+    participant Config as CConfigManager
+    
+    %% 开始执行process_2方法
+    SimplePP->>Queue: getHead(head)
+    Queue-->>SimplePP: 返回结果(成功/失败)
+    
+    alt 队列为空
+        SimplePP-->>SimplePP: 返回0
+    else 队列不为空
+        SimplePP->>Queue: getElement(head)
+        Queue-->>SimplePP: 返回simple_data元素
+        
+        %% 检查持久化配置
+        SimplePP->>Config: getInstance().persistence_config.enabled
+        Config-->>SimplePP: 返回配置值
+        
+        alt 启用持久化
+            SimplePP->>ChannelFile: write(simple_data.buffer_)
+            ChannelFile-->>SimplePP: 写入完成
+            SimplePP->>simple_data: clear()
+        else 未启用持久化
+            %% 跳过持久化操作
+        end
+        
+        SimplePP->>Queue: updateHead()
+        SimplePP-->>SimplePP: 返回1
+    end

@@ -1,0 +1,43 @@
+flowchart TD
+    %% 定义节点样式
+    classDef startEnd fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef decision fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef action fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    classDef process fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
+
+    %% 开始节点
+    start["开始"] --> getHead["获取队列头部\n g_simple_data_queue.getHead(head)"];
+    class start startEnd;
+    class getHead action;
+
+    %% 队列检查
+    getHead --> checkQueue{"队列为空?"};
+    checkQueue -->|"是"| returnZero["返回0"];
+    checkQueue -->|"否"| getElement["获取队列元素\n &simple_data = g_simple_data_queue.getElement(head)"];
+    class checkQueue decision;
+    class returnZero action;
+    class getElement action;
+
+    %% 数据持久化
+    getElement --> checkPersistence{"启用持久化?"};
+    checkPersistence -->|"是"| writeFile["写入数据到文件\n m_channelFile.write()"];
+    writeFile --> clearData["清理数据\n simple_data.clear()"];
+    checkPersistence -->|"否"| skipPersistence["跳过持久化"];
+    class checkPersistence decision;
+    class writeFile action;
+    class clearData action;
+    class skipPersistence action;
+
+    %% 队列更新与返回
+    clearData --> updateQueue["更新队列头部\n g_simple_data_queue.updateHead()"];
+    skipPersistence --> updateQueue;
+    updateQueue --> returnOne["返回1"];
+    returnZero --> endNode["结束"];
+    returnOne --> endNode;
+    class updateQueue action;
+    class returnOne action;
+    class endNode startEnd;
+
+    %% 设置连接线样式
+    linkStyle 0,1,4,7,10 stroke:#009933,stroke-width:2px;
+    linkStyle 2,3,5,6,8,9,11 stroke:#6c757d,stroke-width:1px;

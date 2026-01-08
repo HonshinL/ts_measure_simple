@@ -1,0 +1,91 @@
+flowchart TD
+    %% 定义节点样式
+    classDef startEnd fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef decision fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef action fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    classDef process fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
+    classDef subgraphStyle fill:#f8f9fa,stroke:#6c757d,stroke-width:2px;
+
+    %% 主流程
+    start["开始"] --> getHead["获取队列头部
+ g_dual_data_queue.getHead(head)"]
+    class start startEnd;
+    class getHead action;
+
+    subgraph 队列检查
+    getHead --> checkQueue{"队列为空?"};
+    checkQueue -->|"是"| returnZero["返回0"];
+    checkQueue -->|"否"| getElement["获取队列元素
+ &dual_data = g_dual_data_queue.getElement(head)"];
+    class checkQueue decision;
+    class returnZero action;
+    class getElement action;
+    end
+
+    subgraph 数据持久化
+    getElement --> checkPersistence{"启用持久化?"};
+    checkPersistence -->|"是"| writeFile["写入数据到文件
+ m_channelFile.write()"];
+    writeFile --> clearData["清理数据
+ dual_data.clear()"];
+    checkPersistence -->|"否"| skipPersistence["跳过持久化"];
+    class checkPersistence decision;
+    class writeFile action;
+    class clearData action;
+    class skipPersistence action;
+    end
+
+    subgraph 二次下采样
+    clearData --> checkDownsample{"下采样步长=1?"};
+    skipPersistence --> checkDownsample;
+    checkDownsample -->|"是"| directCopy["直接拷贝数据
+ memcpy(m_Buffer, dual_data.buffer_)"];
+    checkDownsample -->|"否"| loopDownsample["循环下采样
+ for(;i<dual_data.length_;i+=step)"];
+    directCopy --> updateBufferOffset1["更新缓冲区偏移
+ m_Buffer_offset = dual_data.length_"];
+    loopDownsample --> updateBufferOffset2["更新缓冲区偏移
+ m_Buffer_offset++"];
+    updateBufferOffset2 --> updateDownsampleOffset["更新下采样偏移
+ m_report_downsample_offset = i-dual_data.length_"];
+    updateBufferOffset1 --> updateQueue["更新队列头部
+ g_dual_data_queue.updateHead()"];
+    updateDownsampleOffset --> updateQueue;
+    class checkDownsample decision;
+    class directCopy process;
+    class loopDownsample process;
+    class updateBufferOffset1 action;
+    class updateBufferOffset2 action;
+    class updateDownsampleOffset action;
+    class updateQueue action;
+    end
+
+    subgraph UDP数据发送
+    updateQueue --> checkDataSize{"数据大小>4096?"};
+    checkDataSize -->|"是"| createPacket["创建数据包
+ do_packet(byteArray, m_packet_id, m_Buffer, m_Buffer_offset)"];
+    createPacket --> sendUDP["发送UDP数据
+ send(byteArray, m_packet_id, m_udp_client)"];
+    sendUDP --> updatePacketId["更新包ID
+ m_packet_id++"];
+    updatePacketId --> resetBufferOffset["重置缓冲区偏移
+ m_Buffer_offset = 0"];
+    checkDataSize -->|"否"| skipSend["跳过发送"];
+    resetBufferOffset --> returnOne["返回1"];
+    skipSend --> returnOne;
+    class checkDataSize decision;
+    class createPacket process;
+    class sendUDP action;
+    class updatePacketId action;
+    class resetBufferOffset action;
+    class skipSend action;
+    class returnOne action;
+    end
+
+    returnZero --> endNode["结束"];
+    returnOne --> endNode;
+    class endNode startEnd;
+
+    %% 设置连接线样式
+    linkStyle 0,1,4,7,10,13,16 stroke:#009933,stroke-width:2px;
+    linkStyle 2,3,5,6,8,9,11,12,14,15,17 stroke:#6c757d,stroke-width:1px;

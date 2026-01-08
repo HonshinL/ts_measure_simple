@@ -1,0 +1,35 @@
+flowchart TD
+    subgraph 内存存储区
+        A[数据采集卡] --> B[内存缓冲区
+channel_data_t]
+        B --> C[无锁队列
+LockFreeQueue/LockFreeCircularQueue]
+    end
+    
+    subgraph 数据处理层
+        C --> D[预处理
+CPreprocessing_simple/dual/parted]
+        D --> E{是否启用持久化?}
+        E -->|否| G[丢弃数据]
+    end
+    
+    subgraph 持久化决策层
+        E -->|是| F{是否使用缓存?}
+    end
+    
+    subgraph 内存文件系统存储区
+        F -->|是| H[临时文件
+内存目录
+data_cache_root/current*.bin]
+        H --> J{采集完成或程序退出?}
+        J -->|否| H
+    end
+    
+    subgraph 物理磁盘存储区
+        F -->|否| I[直接写入最终文件
+物理磁盘
+data_root]
+        J -->|是| K[移动到最终位置
+物理磁盘
+data_root/daqyh_*.bin]
+    end

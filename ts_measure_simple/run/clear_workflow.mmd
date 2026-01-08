@@ -1,0 +1,55 @@
+flowchart TD
+    %% 样式定义
+    classDef structClass fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef methodClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef variableClass fill:#dfd,stroke:#333,stroke-width:2px;
+    classDef actionClass fill:#eef,stroke:#333,stroke-width:2px;
+    
+    %% 节点定义
+    start["调用parted_data.clear"]
+    parted_clear["parted_data_t::clear方法"]
+    loop["循环处理两个通道"]
+    check_null["检查channel_data_ptr_i是否为nullptr"]
+    channel_clear["channel_data_t::clear方法"]
+    reset_length["将length\_重置为0"]
+    endnode["结束clear调用"]
+    end_loop["结束当前通道处理"]
+    end_iteration["结束当前迭代"]
+    
+    %% 数据结构和变量节点
+    parted_data["parted_data_t结构体"]
+    channel_data_ptr["channel_data_ptr[2]数组"]
+    channel_data["channel_data_t结构体"]
+    buffer["buffer_指针(数据缓冲区)"]
+    length["length_变量(数据长度)"]
+    
+    %% 流程连接
+    start --> parted_clear
+    parted_clear --> loop
+    loop --> check_null
+    check_null -- "非空" --> channel_clear
+    check_null -- "空" --> end_loop
+    channel_clear --> reset_length
+    reset_length --> end_iteration
+    end_iteration --> loop
+    loop -- "处理完两个通道" --> endnode
+    end_loop --> loop
+    
+    %% 数据结构关系
+    parted_data --> channel_data_ptr
+    channel_data_ptr --> channel_data
+    channel_data --> buffer
+    channel_data --> length
+    
+    %% 作用说明
+    note["clear作用：<br/>1. 重置数据长度计数器<br/>2. 不清除实际数据<br/>3. 提高内存使用效率<br/>4. 允许缓冲区重用"]
+    
+    %% 应用样式
+    class parted_data,channel_data structClass;
+    class parted_clear,channel_clear methodClass;
+    class channel_data_ptr,buffer,length variableClass;
+    class loop,check_null,reset_length actionClass;
+    
+    %% 设置连接线样式
+    linkStyle 0,1,2,3,4,5 stroke:#009933,stroke-width:2px;
+    linkStyle 6,7,8,9 stroke:#666,stroke-width:1px;

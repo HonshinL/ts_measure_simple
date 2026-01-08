@@ -1,0 +1,61 @@
+flowchart TD
+    %% 样式定义
+    classDef methodClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef counterClass fill:#ffd,stroke:#333,stroke-width:2px;
+    classDef bufferClass fill:#eef,stroke:#333,stroke-width:2px;
+    classDef dataClass fill:#dfd,stroke:#333,stroke-width:2px;
+    classDef actionClass fill:#f9f,stroke:#333,stroke-width:2px;
+    
+    %% 主要节点
+    clear_method["clear()方法"]
+    length_counter["length_计数器"]
+    buffer_ptr["buffer_指针"]
+    data_buffer["实际数据缓冲区"]
+    actual_data["有效数据(长度length_)"]
+    garbage_data["无效数据(长度超出length_)"]
+    
+    %% 操作节点
+    write_operation["写入操作"]
+    clear_operation["调用clear()"]
+    downsample_operation["下采样操作"]
+    
+    %% 状态节点
+    before_clear["调用clear()前"]
+    after_clear["调用clear()后"]
+    
+    %% 关系连接
+    %% 调用前状态
+    before_clear --> write_operation
+    write_operation --> buffer_ptr
+    buffer_ptr --> data_buffer
+    data_buffer --> actual_data
+    data_buffer --> garbage_data
+    length_counter -- "记录有效数据长度" --> actual_data
+    
+    %% clear操作
+    clear_operation --> clear_method
+    clear_method -- "重置为0" --> length_counter
+    clear_method -.-> buffer_ptr
+    clear_method -.-> data_buffer
+    
+    %% 调用后状态
+    after_clear --> downsample_operation
+    downsample_operation -- "读取原始数据" --> buffer_ptr
+    buffer_ptr --> data_buffer
+    data_buffer --> actual_data
+    data_buffer --> garbage_data
+    length_counter -- "当前值为0" --> buffer_ptr
+    
+    %% 应用样式
+    class clear_method methodClass;
+    class length_counter counterClass;
+    class buffer_ptr bufferClass;
+    class actual_data,garbage_data dataClass;
+    class write_operation,clear_operation,downsample_operation actionClass;
+    
+    %% 说明文本
+    note["clear()方法作用：<br/>1. 仅重置length_计数器为0<br/>2. 不修改buffer_指针<br/>3. 不清除实际数据<br/>4. 后续操作仍可访问原始数据"]
+    
+    %% 设置连接线样式
+    linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12 stroke:#009933,stroke-width:2px;
+    linkStyle 6,7 stroke:#999,stroke-width:2px,stroke-dasharray: 5,5;

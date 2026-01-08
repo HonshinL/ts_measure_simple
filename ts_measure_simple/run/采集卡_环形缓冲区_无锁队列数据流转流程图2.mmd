@@ -1,0 +1,45 @@
+flowchart LR
+    %% 定义样式
+    classDef component fill:#f5f5f5,stroke:#9e9e9e,stroke-width:2px;
+    classDef process fill:#ffebee,stroke:#f44336,stroke-width:2px;
+    classDef dataFlow fill:#fff9c4,stroke:#ffeb3b,stroke-width:2px;
+
+    %% 详细流程子图
+    subgraph detailedFlow["详细流程"]
+        direction TB
+        
+        %% 数据采集与环形缓冲区阶段
+        subgraph acquisitionPhase["数据采集与环形缓冲区阶段"]
+            direction LR
+            step1["1\. 采集卡产生数据"] --> step2["2\. 数据写入环形缓冲区"]
+            step2 --> step3["3\. 检查缓冲区是否填满"]
+            step3 -->|已满| step4["4\. 调用processing()方法"]
+            step3 -->|未满| step2
+        end
+        
+        %% 无锁队列写入阶段
+        subgraph queueWritePhase["无锁队列写入阶段"]
+            direction LR
+            step5["5\. 创建channel_data_t对象"] --> step6["6\. 获取无锁队列尾部元素"]
+            step6 --> step7["7\. 选择性拷贝数据到队列元素"]
+            step7 --> step8["8\. 更新队列尾指针"]
+        end
+        
+        %% 无锁队列读取与处理阶段
+        subgraph queueReadPhase["无锁队列读取与处理阶段"]
+            direction LR
+            step9["9\. 处理线程获取队列头部元素"] --> step10["10\. 调用process_2()方法"]
+            step10 --> step11["11\. 处理数据"]
+            step11 --> step12["12\. 更新队列头指针"]
+            step12 --> step13["13\. 处理完成"]
+        end
+        
+        %% 阶段间连接
+        step4 --> step5
+        step8 --> step9
+    end
+
+    %% 应用样式
+    class dataSource,userBuffer,lockFreeQueue,process2,dataDest component;
+    class step1,step2,step3,step4,step5,step6,step7,step8,step9,step10,step11,step12,step13 process;
+    class detailedFlow dataFlow;

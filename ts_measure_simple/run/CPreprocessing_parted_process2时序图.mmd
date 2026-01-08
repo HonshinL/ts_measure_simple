@@ -1,0 +1,67 @@
+sequenceDiagram
+    participant PartedPP as CPreprocessing_parted
+    participant Queue as g_parted_data_queue
+    participant ChannelFile0 as m_channelFile_0
+    participant ChannelFile1 as m_channelFile_1
+    participant CudaProc as m_pCudaProcessor
+    participant Config as CConfigManager
+    
+    %% 开始执行process_2方法
+    PartedPP->>PartedPP: 调用process2_impl()
+    
+    %% 获取队列头部
+    PartedPP->>Queue: getHead(head)
+    Queue-->>PartedPP: 返回结果(成功/失败)
+    
+    alt 队列为空
+        PartedPP-->>PartedPP: 返回0
+    else 队列不为空
+        PartedPP->>Queue: getElement(head)
+        Queue-->>PartedPP: 返回parted_data元素
+        
+        %% 检查持久化配置
+        PartedPP->>Config: getInstance().persistence_config.enabled
+        Config-->>PartedPP: 返回配置值
+        
+        alt 启用持久化
+            PartedPP->>ChannelFile0: write(channel_data_ptr[0]->buffer_)
+            ChannelFile0-->>PartedPP: 通道0写入完成
+            
+            PartedPP->>ChannelFile1: write(channel_data_ptr[1]->buffer_)
+            ChannelFile1-->>PartedPP: 通道1写入完成
+            
+            PartedPP->>parted_data: clear()
+        else 未启用持久化
+            %% 跳过持久化操作
+        end
+        
+        %% 检查CUDA处理配置
+        PartedPP->>Config: getInstance().preprocessing_parted_config.measurement_config.enabled
+        Config-->>PartedPP: 返回配置值
+        
+        alt 启用CUDA处理
+            PartedPP->>CudaProc: process(channel_data_ptr[1]->buffer_)
+            CudaProc-->>CudaProc: GPU处理数据
+            CudaProc-->>PartedPP: 处理完成
+            
+            %% 获取处理结果
+            PartedPP->>CudaProc: get_output_pointer()
+            CudaProc-->>PartedPP: 返回处理结果指针
+            
+            PartedPP->>CudaProc: get_output_len()
+            CudaProc-->>PartedPP: 返回结果长度
+            
+            PartedPP->>CudaProc: getBaseBandStartIdx()
+            CudaProc-->>PartedPP: 返回基带起始索引
+            
+            PartedPP->>CudaProc: getBaseBandLen()
+            CudaProc-->>PartedPP: 返回基带长度
+        else 未启用CUDA处理
+            %% 跳过CUDA处理
+        end
+        
+        %% 更新队列头部
+        PartedPP->>Queue: updateHead()
+        
+        PartedPP-->>PartedPP: 返回1
+    end

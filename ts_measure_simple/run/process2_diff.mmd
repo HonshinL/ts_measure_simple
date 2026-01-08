@@ -1,0 +1,84 @@
+flowchart TD
+    %% 样式定义
+    classDef processClass fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef dataClass fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef actionClass fill:#dfd,stroke:#333,stroke-width:2px;
+    classDef decisionClass fill:#ffd,stroke:#333,stroke-width:2px;
+    classDef classBranch fill:#eef,stroke:#333,stroke-width:2px;
+    
+    %% 主流程（共性部分）
+    start["开始process_2()"]
+    getHead["获取队列头指针(getHead)"]
+    getElement["获取队列元素(getElement)"]
+    checkPersistence["检查持久化配置"]
+    updateHead["更新队列头指针(updateHead)"]
+    end_node["结束process_2()"]
+    
+    %% 类特定处理节点
+    
+    %% simple类处理
+    simple_writeFile["写入数据文件(simple)"]
+    
+    %% parted类处理
+    parted_writeFile0["写入通道0数据文件(parted)"]
+    parted_writeFile1["写入通道1数据文件(parted)"]
+    parted_checkMeasurement["检查测量配置(parted)"]
+    parted_cudaProcess["调用CUDA处理数据(parted)"]
+    
+    %% dual类处理
+    dual_writeFile["写入数据文件(dual)"]
+    dual_checkDownsample["检查下采样步长(dual)"]
+    dual_directCopy["直接拷贝数据(dual)"]
+    dual_downsample["执行下采样(dual)"]
+    dual_checkBuffer["检查缓冲区大小(dual)"]
+    dual_packetData["打包数据(do_packet)"]
+    dual_sendData["发送数据(send)"]
+    
+    %% 流程连接
+    start --> getHead
+    getHead --> getElement
+    getElement --> checkPersistence
+    
+    %% 持久化配置处理
+    checkPersistence -- "启用" --> check_class
+    checkPersistence -- "禁用" --> updateHead
+    
+    %% 类选择逻辑（概念性节点，用于清晰展示分支）
+    check_class{"选择类特定处理"}
+    
+    %% simple类流程
+    check_class -- "simple类" --> simple_writeFile
+    simple_writeFile --> updateHead
+    
+    %% parted类流程（反映并列关系）
+    check_class -- "parted类" --> parted_writeFile0
+    parted_writeFile0 --> parted_writeFile1
+    parted_writeFile1 -.-> parted_checkMeasurement
+    parted_checkMeasurement -- "启用" --> parted_cudaProcess
+    parted_checkMeasurement -- "禁用" --> updateHead
+    parted_cudaProcess --> updateHead
+    
+    %% dual类流程（反映并列关系）
+    check_class -- "dual类" --> dual_writeFile
+    dual_writeFile -.-> dual_checkDownsample
+    dual_checkDownsample -- "step=1" --> dual_directCopy
+    dual_checkDownsample -- "step>1" --> dual_downsample
+    dual_directCopy --> dual_checkBuffer
+    dual_downsample --> dual_checkBuffer
+    dual_checkBuffer -- "\>4096" --> dual_packetData
+    dual_checkBuffer -- "<=4096" --> updateHead
+    dual_packetData --> dual_sendData
+    dual_sendData --> updateHead
+    
+    %% 结束流程
+    updateHead --> end_node
+    
+    %% 应用样式
+    class start,end_node,check_class processClass;
+    class getElement dataClass;
+    class simple_writeFile,parted_writeFile0,parted_writeFile1,dual_writeFile,dual_directCopy,dual_downsample,dual_packetData,dual_sendData actionClass;
+    class checkPersistence,parted_checkMeasurement,dual_checkDownsample,dual_checkBuffer decisionClass;
+    
+    %% 设置连接线样式
+    linkStyle 0,1,2,3,4,5 stroke:#009933,stroke-width:2px;
+    linkStyle 6,7,8,9,10,11,12,13,14,15,16,17,18 stroke:#666,stroke-width:1px;
