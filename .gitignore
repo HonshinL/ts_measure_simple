@@ -1,0 +1,6 @@
+.cursor/
+.vscode/
+run/
+build/
+install/
+log/

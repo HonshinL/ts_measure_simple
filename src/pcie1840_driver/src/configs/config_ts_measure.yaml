@@ -1,0 +1,163 @@
+# 采集配置
+acquire:
+  # device
+  # device_description: "PCIE-1840L,BID#0"
+  # device_description: "PCIE-1840L,BID#8"
+  device_description: "PCIE-1840,BID#0"
+  channel_count: 1
+  # 需要确定一下，采样率有哪些
+  # config_clock_rate: 62500000.0 # 50000000.0   # 配置采样率，此采样率可能并不是采集卡实际的采样率。设置此采样率，采集卡根据转换为其内部支持的最接近的采样率
+  # section_length: 625000 #500000   # 与傅里叶点数，缓存队列中每个buffer的大小 保持一致
+  # config_clock_rate: 40000000.0 # 50000000.0   # 配置采样率，此采样率可能并不是采集卡实际的采样率。设置此采样率，采集卡根据转换为其内部支持的最接近的采样率
+  # section_length: 400000 #500000   # 与傅里叶点数，缓存队列中每个buffer的大小 保持一致
+  config_clock_rate: 125000000.0 # 50000000.0   # 配置采样率，此采样率可能并不是采集卡实际的采样率。设置此采样率，采集卡根据转换为其内部支持的最接近的采样率
+  section_length: 1250000 #500000   # 与傅里叶点数，缓存队列中每个buffer的大小 保持一致
+  # 重要，要匹配写入文件的速度， orin上硬盘读写不要超过800M/s,内存读写不要超过1.6G/s， 使用使用内存文件做缓存，看下面的using_cache 参数
+  # config_clock_rate: 12500000.0 # 50000000.0   # 配置采样率，此采样率可能并不是采集卡实际的采样率。设置此采样率，采集卡根据转换为其内部支持的最接近的采样率
+  # section_length: 125000 #500000   # 与傅里叶点数，缓存队列中每个buffer的大小 保持一致
+  section_count: 0
+  max_frames_num: 10 # 每次采集的最大帧数， >0时候生效，<=0表示一直采集，不设定最大帧数，直到触发停止采集
+  acquire_times: 2  # 采集次数，<=0表示持续采集，>0表示采集次数
+  # channels value range: 
+  # 设备支持的信号范围和枚举值的对应关系
+    # V_Neg5To5: 2    对应范围[-5V, 5V],其他类似
+    # V_Neg2To2: 36
+    # V_Neg1To1: 5
+    # mV_Neg500To500: 13    对应范围[-500mV, 500mV]
+    # mV_Neg200To200: 15
+    # mV_Neg100To100: 17
+    # V_Neg10To10: 1
+  channels_value_range: # 此列表一定是4个，对应4个通道
+    - 1
+    - 1
+    - 1
+    - 1
+  trigger:
+    enabled: false
+    start_type: 1  # 0:下降沿， 1：上升沿
+    stop_type: 1  # 0:下降沿， 1：上升沿
+  # preprocessing_type: Dual  # 预处理类型,必须是preprocessing_types中的值
+  # preprocessing_type: Parted  # 预处理类型,必须是preprocessing_types中的值
+  preprocessing_type: Simple  # 预处理类型,必须是preprocessing_types中的值
+
+# 系统配置
+system:
+  # log级别，
+  # 0:  kINTERNAL_ERROR = 0, //! An internal error has occurred. Execution is unrecoverable.
+  # 1： kERROR = 1, //! An application error has occurred.
+  # 2： kWARNING = 2, //! An application error has been discovered, but TensorRT has recovered or fallen back to a default.
+  # 3： kINFO = 3, //!  Informational messages with instructional information.
+  # 4： kVERBOSE = 4,  //!  Verbose messages with debugging information.
+  log_level: 3
+
+
+LWRmonitor:
+  # ip: 192.168.111.86 # 修改为Monitor的ip
+  ip: 192.168.0.1 # 修改为Monitor的ip
+  port: 19200
+
+# path
+persistence:
+  enabled: true  # 控制是否将采集数据写入文件
+  using_cache: false
+  channel_file_max_size: 10240 # 单位：Mbytes, 每个file的最大大小，默认10G. 0表示不限制大小
+  data_cache_root: /dev/shm/ts_grab/ #// 缓存采集文件的目录，该目录为内存目录，保证速度
+  data_root: /mnt/data/ts_grab/ # // 采集文件落盘目录,此目录在硬盘上
+
+
+# 采集
+  # 每次采集的最大帧数，大于0时，表示每次采集最大帧数，达到此帧数会停止，并开始下次采集；小于等于0表示无限
+
+# 功能
+inference_enabled: false
+
+
+
+# 预处理模式
+preprocessing_types: 
+  - Simple  # 统一所有的通道做同样的处理
+  - Parted  # 通道分为两类进行处理的
+  - Dual    # 各两个通道
+
+
+# Simple 模式
+preprocessing_simple:
+  downsample_step: 1
+
+# Parted 模式
+preprocessing_parted: 
+  downsample_step_0: 10
+  start_channel_0: 0  # 0,1,2三个通道的数据为第一部分
+  channel_count_0: 3
+  downsample_step_1: 1
+  start_channel_1: 3  # 3 通道为第二部分
+  channel_count_1: 1
+  measurement:
+    enabled: false
+    reported: false # 上报测量结果
+    local_oscillator_center_freq: 40000000.0 # 本振频率，单位Hz
+    measure_bandwidth: 10500.0  # 检测的带宽，单位Hz
+
+# Dual 模式
+preprocessing_dual: 
+  downsample_step: 1
+  channel_count: 4 # 必须要求4个通道
+  report_data_downsample_step: 25 # 200 # 上传数据的采样步长，比如5M的原始采样率，200采样步长，得到25K的采样率，每个数2个字节，2个组，实际的数据是100K byte的数据传输速率
+
+# channels value range: 
+# 设备支持的信号范围和枚举值的对应关系
+  # V_Neg5To5: 2    对应范围[-5V, 5V],其他类似
+  # V_Neg2To2: 36
+  # V_Neg1To1: 5
+  # mV_Neg500To500: 13    对应范围[-500mV, 500mV]
+  # mV_Neg200To200: 15
+  # mV_Neg100To100: 17
+  # V_Neg10To10: 1
+channels_value_range: # 此列表一定是4个，对应4个通道
+  - 1
+  - 1
+  - 1
+  - 1
+
+
+# ringbuffer
+ringbuffer_capacity: 100
+
+
+
+# override
+demo:
+  demo_enabled: false
+  inference_enabled: true
+  config_clock_rate: 200000.0
+  section_length: 100  # 只能是100，原因是推理引擎的输入要求
+
+# 推理模型的路径
+model_path: /home/cc/work/grab_and_infer/ts_resource/3channels/models/model_fp16_1_3_100.engine
+model_input_num_chennels: 3  # 必须与采集的通道数量（上面channel_count）保持一致，否则出错
+model_input_length: 100
+
+
+
+# ringbuffer
+ringbuffer_capacity: 100
+
+
+
+# override
+demo:
+  demo_enabled: false
+  inference_enabled: true
+  config_clock_rate: 200000.0
+  section_length: 100  # 只能是100，原因是推理引擎的输入要求
+
+# 推理模型的路径
+model_path: /home/cc/work/grab_and_infer/ts_resource/3channels/models/model_fp16_1_3_100.engine
+model_input_num_chennels: 3  # 必须与采集的通道数量（上面channel_count）保持一致，否则出错
+model_input_length: 100
+
+
+
+
+
+

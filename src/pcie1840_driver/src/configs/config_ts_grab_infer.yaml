@@ -1,0 +1,59 @@
+# device
+device_description: "PCIE-1840L,BID#0"
+# device_description: "PCIE-1840,BID#0"
+
+# path
+data_cache_root: /dev/shm/ts_grab/ #// 缓存采集文件的目录，该目录为内存目录，保证速度
+data_root: /mnt/data/ts_grab/ # // 采集文件落盘目录,此目录在硬盘上
+
+
+# 采集
+  # 每次采集的最大帧数，大于0时，表示每次采集最大帧数，达到此帧数会停止，并开始下次采集；小于等于0表示无限
+max_frames_num: 1000
+
+# 功能
+inference_enabled: false
+trigger_enabled: false
+
+# 参数
+channel_count: 3
+clock_rate: 1000000.0
+section_length: 10000
+section_count: 0
+
+# channels value range: 
+# 设备支持的信号范围和枚举值的对应关系
+  # V_Neg5To5: 2    对应范围[-5V, 5V],其他类似
+  # V_Neg2To2: 36
+  # V_Neg1To1: 5
+  # mV_Neg500To500: 13    对应范围[-500mV, 500mV]
+  # mV_Neg200To200: 15
+  # mV_Neg100To100: 17
+  # V_Neg10To10: 1
+channels_value_range: # 此列表一定是4个，对应4个通道
+  - 5
+  - 1
+  - 5
+  - 1
+
+
+# ringbuffer
+ringbuffer_capacity: 100
+
+
+
+# override
+demo:
+  demo_enabled: true
+  inference_enabled: true
+  clock_rate: 200000.0
+  section_length: 100  # 只能是100，原因是推理引擎的输入要求
+
+# 推理模型的路径
+model_path: /home/cc/work/grab_and_infer/ts_resource/3channels/models/model_fp16_1_3_100.engine
+model_input_num_chennels: 3  # 必须与采集的通道数量（上面channel_count）保持一致，否则出错
+model_input_length: 100
+
+
+
+
